@@ -44,12 +44,11 @@ Use **Render → Render Animation** for a full soundtrack-backed MP4. Add `--sti
 
 Use Python 3.11 or newer, Blender, and an FFmpeg build with FFprobe and libx264. For Vevo delivery audio, the script selects AudioToolbox AAC CBR or FDK AAC CBR when available. Other FFmpeg builds fall back to native AAC with a 320 kb/s average target and report the fallback.
 
-Put the generated `I-See-You.blend` and the original soundtrack where you can reference them from the terminal. On a Mac with a supported Metal device, run:
+Download or build `I-See-You.blend`. The exporter uses its packed soundtrack automatically. Pass `--song` only to supply a different audio file. On a Mac with a supported Metal device, run:
 
 ```sh
 python3 render_vevo.py \
   --project I-See-You.blend \
-  --song "I See You - aimusic.so.mp3" \
   --device METAL --denoise \
   --output I-See-You-VEVO-1080p.mp4
 ```
