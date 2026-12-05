@@ -499,7 +499,7 @@ seated_s=S(.70,-1.94,90,"sit")
 seated_v=S(2.25,-1.94,-90,"sit")
 story=[
     shot(0,"Opening","Door bell",(-2.89,-2.19,2.28),(-1.98,-3.29,2.47),58,counter,S(-2.08,-4.9,180,"bag",(-2.03,-3.2,.17))),
-    shot(5,"Verse 1","Peaches through the door",(-.43,-2.63,1.58),(-1.94,-2.63,1.32),31,counter,S(-2.05,-3.19,180,"bag",(-1.80,-.59,.17)),(-.25,-2.38,1.61),(-1.81,-.89,1.30)),
+    shot(5,"Verse 1","Peaches through the door",(-2.79,1.04,1.68),(-2.05,-3.19,1.39),33,counter,S(-2.05,-3.19,180,"bag",(-1.80,-.59,.17)),(-2.64,1.09,1.67),(-1.80,-.59,1.39)),
     shot(12,"Verse 1","Runaway peach",(-2.95,-.69,1.40),(-1.96,-.17,1.22),55,S(-1.46,.70,4,"catch"),S(-1.78,-.62,180,"bag"),(-2.38,-.71,1.42),(-1.53,-.05,1.27)),
     shot(17,"Verse 1","The joke and the stumble",(-2.59,-1.15,1.72),(-1.44,.43,1.57),54,S(-1.46,.66,-6,"stumble"),S(-1.95,-.65,168,"wait")),
     shot(24,"Verse 1","The peach goes back",(-3.04,-1.47,1.62),(-1.62,-.02,1.42),37,S(-1.46,.67,-6,"offer"),S(-1.75,-.66,182,"reach")),
@@ -674,6 +674,12 @@ def shot_camera(data,a,b):
     for f,p,target in ((a,data["camera"],data["target"]),
                        (b,data["camera_end"] or data["camera"],data["target_end"] or data["target"])):
         place(camera,f,w(p),(w(target)-w(p)).to_track_quat('-Z','Y').to_euler())
+    if nm=="Peaches through the door":
+        for f in range(a+5,b,5):
+            fraction=(f-a)/(b-a)
+            target=mix(data["target"],data["target_end"],min(1,fraction*1.75))
+            position=mix(data["camera"],data["camera_end"],fraction)
+            place(camera,f,w(position),(target-position).to_track_quat('-Z','Y').to_euler())
     marker=s.timeline_markers.new(data["chapter"]+" | "+nm,frame=a)
     marker.camera=camera
     return camera
