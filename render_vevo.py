@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import time
 
 WIDTH, HEIGHT, FPS = 1920, 1080, 30
@@ -147,7 +148,7 @@ def encode(directory, first, count, audio_offset, song, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", required=True, type=Path)
-    parser.add_argument("--song", required=True, type=Path)
+    parser.add_argument("--song", type=Path, help="Override the soundtrack packed in the Blender project")
     parser.add_argument("--output", default="I-See-You-VEVO-1080p.mp4", type=Path)
     parser.add_argument("--frames-dir", type=Path)
     parser.add_argument("--samples", type=int, default=48)
@@ -162,8 +163,13 @@ def main():
         parser.error("Blender was not found. Set --blender to its executable path.")
     if not all(shutil.which(name) for name in ("ffmpeg", "ffprobe")):
         parser.error("FFmpeg and FFprobe are required.")
-    if not args.project.is_file() or not args.song.is_file():
-        parser.error("--project and --song must point to local files.")
+    args.project = args.project.expanduser().resolve()
+    if not args.project.is_file():
+        parser.error(f"Blender project not found: {args.project}")
+    if args.song is not None:
+        args.song = args.song.expanduser().resolve()
+        if not args.song.is_file():
+            parser.error(f"Soundtrack not found: {args.song}")
     if args.samples < 1 or (args.count is not None and args.count < 1):
         parser.error("Sample and frame counts must be positive.")
     if args.first is not None and args.count is None:
@@ -176,12 +182,21 @@ def main():
     directory = (args.frames_dir or args.output.with_suffix(".frames")).resolve()
     directory.mkdir(parents=True, exist_ok=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory() as temporary:
+        song = args.song or Path(temporary) / "packed-soundtrack"
+        if args.song is None:
+            run([blender, "-b", args.project, "--python-exit-code", 1,
+                 "--python", Path(__file__).resolve(), "--", "--extract-soundtrack", song])
+        render_and_encode(args, blender, directory, song)
+
+
+def render_and_encode(args, blender, directory, song):
     with args.project.open("rb") as project:
         checksum = hashlib.file_digest(project, "sha256").hexdigest()
     config = {
         "project_sha256": checksum, "samples": args.samples, "device": args.device,
         "denoise": args.denoise, "directory": str(directory), "first": args.first,
-        "count": args.count, "sound_frames": math.ceil(audio_seconds(args.song) * FPS),
+        "count": args.count, "sound_frames": math.ceil(audio_seconds(song) * FPS),
     }
     manifest = directory / "render.json"
     if manifest.exists() and json.loads(manifest.read_text()) != config:
@@ -191,11 +206,25 @@ def main():
          "--python", Path(__file__).resolve(), "--", "--blender-worker", manifest])
     first, last, scene_start = json.loads((directory / "range.json").read_text())
     count = last - first + 1
-    encode(directory, first, count, (first - scene_start) / FPS, args.song.resolve(), args.output)
+    encode(directory, first, count, (first - scene_start) / FPS, song, args.output)
+
+
+def extract_soundtrack(path):
+    import bpy
+
+    editor = bpy.context.scene.sequence_editor
+    strips = (editor.strips if hasattr(editor, "strips") else editor.sequences) if editor else ()
+    tracks = [strip for strip in strips if strip.type == "SOUND" and not strip.mute]
+    if len(tracks) != 1 or not tracks[0].sound.packed_file:
+        raise RuntimeError("Expected one packed soundtrack. Supply a local audio file with --song.")
+    Path(path).write_bytes(tracks[0].sound.packed_file.data)
+    print("Using the song packed in the Blender project.", flush=True)
 
 
 if __name__ == "__main__":
     if "--blender-worker" in sys.argv:
         blender_worker(sys.argv[sys.argv.index("--blender-worker") + 1])
+    elif "--extract-soundtrack" in sys.argv:
+        extract_soundtrack(sys.argv[sys.argv.index("--extract-soundtrack") + 1])
     else:
         main()
