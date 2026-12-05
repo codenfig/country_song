@@ -45,6 +45,6 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run([
         "ffmpeg","-hide_banner","-loglevel","error","-nostdin","-f","concat","-safe","0","-i",concat,
         "-i",args.song,"-map","0:v:0","-map","1:a:0","-t",f"{duration:.8f}",
-        "-vf","nlmeans=s=4:p=5:r=9,fps=12,hqdn3d=3:2:2:1","-c:v","libx264","-preset","fast","-crf","20",
+        "-vf","median=radius=2:percentile=.5,fps=12,hqdn3d=3:2:2:1","-c:v","libx264","-preset","fast","-crf","20",
         "-pix_fmt","yuv420p","-movflags","+faststart","-c:a","aac","-b:a","256k",args.output,
     ],check=True)
