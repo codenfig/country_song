@@ -23,3 +23,19 @@ Open the generated Blender file. Press **Spacebar** to play the 48-second aerial
 The river combines traveling surface waves, downstream shader motion and drifting foam. The near trees use tapered branching trunks and individual folded leaves that bend in the wind. Fountain droplets follow ballistic trajectories under gravity and recycle at the catch surfaces. The basin shows expanding impact rings. Detached leaves are numerically integrated under gravity and wind drag, then land on the terrain. The windmill rotates and the birds bank and flap along offset flight paths. All movement is driven by the timeline, so it can be scrubbed without an external simulation cache.
 
 To generate a small Cycles still of the reference composition, add `--preview preview.png` to the build command. The saved scene retains its aerial camera as the active camera.
+
+## I See You music video
+
+Build the village first. Then use the song and walking-turn FBX supplied with the project:
+
+```sh
+blender -b -t 8 --python-exit-code 1 --python build_music_video.py -- \
+  --village country_song.blend --song "/path/to/I See You - aimusic.so.mp3" \
+  --walk "/path/to/Walking Left Turn.fbx" --output I-See-You.blend
+```
+
+On macOS, replace `blender` with `/Applications/Blender.app/Contents/MacOS/Blender` if needed. Omit `--walk` to use the procedural walk cycle. The song is packed into the generated Blender file. The image reference informed the visitor's model and is unnecessary to build the scene.
+
+Open the file and press **Spacebar** in Camera View. The camera cuts and chapter markers cover all nine story sections. The edit uses approximate musical cues and stylized mouth gestures. Select a character armature in Pose Mode to adjust the performance. The recorded walk supplies the foot trajectories while the scene controls placement, turns and gestures.
+
+Use **Render → Render Animation** for a full soundtrack-backed MP4. Add `--stills <directory>` when building to render selected storyboard shots.
