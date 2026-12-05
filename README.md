@@ -58,3 +58,14 @@ Omit `--device METAL` to render on the CPU. Use `--blender /path/to/Blender` if 
 The export renders the complete 3:27 edit at 1920×1080 and 30 fps. It writes validated PNG frames into a folder beside the MP4, then encodes two-pass H.264 targeting 20 Mb/s, without B-frames, with 44.1 kHz stereo AAC. If interrupted, rerun the same command to resume from the completed frames. Allow ample space for the PNG sequence. Open the completed file with `open -a "QuickTime Player" I-See-You-VEVO-1080p.mp4`.
 
 [Vevo music video delivery specs](https://support.vevo.com/hc/en-us/articles/360033310854-Music-Video-Specs)
+
+## More realistic café cast
+
+Apply this pass to the generated music-video project:
+
+```sh
+blender -b -t 8 --python-exit-code 1 --python refine_humans.py -- \
+  --project I-See-You.blend --output I-See-You-Realistic.blend
+```
+
+The script fits adult head and hand meshes to the four existing performance armatures and transfers the facial gestures to jaw and smile shape keys. The included anatomy data was cropped and adapted from the [MakeHuman Community base mesh and macro targets](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md), released under CC0 1.0. Use the resulting project with `render_vevo.py` to export the updated cast.
