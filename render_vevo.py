@@ -166,6 +166,8 @@ def main():
     args.project = args.project.expanduser().resolve()
     if not args.project.is_file():
         parser.error(f"Blender project not found: {args.project}")
+    if args.project.suffix.lower() != ".blend":
+        parser.error(f"Selected {args.project.name}. Choose the source project I-See-You.blend.")
     if args.song is not None:
         args.song = args.song.expanduser().resolve()
         if not args.song.is_file():
