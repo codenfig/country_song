@@ -57,7 +57,7 @@ wood = material("Carved oak", (.22,.085,.031), noise=6)
 iron = material("Black iron", (.027,.036,.038), .34)
 glass = material("Blue glazing", (.037,.18,.28), .18)
 gold = material("Brass", (.76,.43,.10), .26)
-grass = material("Alpine meadow", (.16,.29,.053), noise=1.8, bump=.25)
+grass = material("Alpine meadow", (.18,.36,.060), noise=1.8, bump=.25)
 leaves = [material("Leaf %s" % i, (v*.62,v,v*.115), noise=8) for i,v in enumerate((.13,.22,.32,.43))]
 pine = material("Fir needles", (.034,.15,.063), noise=4)
 snow = material("Snow", (.81,.90,.98), noise=5)
@@ -181,13 +181,22 @@ for vert in swell.data:
     vert.co.z += .042*sin(vert.co.x*1.2+vert.co.y*3)
 swell.driver_add("value").driver.expression = "0.5 + 0.5*sin(frame / 13)"
 
+lawns = ((-10.6,-10.1,3.8,2.35), (14.15,-8.0,3.45,2.0))
+
+def in_lawn(x, y):
+    return any(((x-cx)/rx)**2+((y-cy)/ry)**2 < 1 for cx,cy,rx,ry in lawns)
+
 for row in range(-24,26):
     y = row*.54
     for col in range(-27,28):
         x = (col + (row%2)*.5)*.68
         if (x/19)**2+(y/15.2)**2 > 1 or abs(y-river_center(x)) < 3 or x*x+y*y < 15:
             continue
-        box(rng.choice(pavers),(x+rng.uniform(-.035,.035),y,rng.uniform(-.025,.015)),(.64,.50,.14),rng.uniform(-.045,.045),"Square cobblestones")
+        mat = rng.choice(pavers)
+        position = (x+rng.uniform(-.035,.035),y,rng.uniform(-.025,.015))
+        angle = rng.uniform(-.045,.045)
+        if not in_lawn(x,y):
+            box(mat,position,(.64,.50,.14),angle,"Square cobblestones")
 for i in range(570):
     x = rng.uniform(-55,55)
     y = river_center(x)+rng.choice((-1,1))*rng.uniform(2.30,3.32)
@@ -512,6 +521,83 @@ for index,(mx,my,r,h) in enumerate(((-57,72,30,16),(-26,84,37,23),(12,97,42,35),
         snowline=h*.51+noise_vector(Vector((x*.16,y*.16,6))).z*8
         if z>snowline and face.normal.z>.35:
             face.material_index=1
+
+# Grassy riverbanks and planted lawns frame the paved center.
+for x,y,h,kind in (
+    (-12.2,-9.6,5.1,"deciduous"),(-5.7,-12.8,3.7,"deciduous"),
+    (15.9,-8.1,4.5,"deciduous"),(22.8,-17.6,6.1,"deciduous"),
+    (-13.4,-20.3,5.7,"deciduous"),(-18.8,15.2,5.8,"fir"),
+    (-3.7,17.0,5.0,"deciduous"),(3.0,18.0,5.4,"fir"),
+    (10.9,18.4,5.1,"deciduous"),(18.8,16.6,5.9,"fir"),
+    (27.0,15.0,6.2,"fir"),(24.7,8.6,4.8,"deciduous"),
+):
+    tree(x,y,h,kind)
+
+for cx,cy,rx,ry in lawns:
+    for index in range(48):
+        angle = index*2*pi/48
+        x,y = cx+rx*cos(angle),cy+ry*sin(angle)
+        tangent = math.atan2(ry*cos(angle),-rx*sin(angle))
+        box(stone,(x,y,.048),(.46,.21,.17),tangent,"Lawn stone edging")
+
+plant_rng = random.Random(1937)
+grass_mats = [material("Grass blade "+color,rgb,.82) for color,rgb in (
+    ("fern",(.12,.31,.032)),("spring",(.24,.45,.052)),
+    ("lime",(.32,.49,.081)),("olive",(.18,.30,.033)),
+)]
+grass_vertices,grass_faces,grass_indices,grass_tip_weights = [],[],[],[]
+
+def grass_tuft(x, y, height):
+    z = terrain_height(x,y)-.018
+    for i in range(5):
+        angle = plant_rng.uniform(0,2*pi)
+        dx,dy = cos(angle),sin(angle)
+        lean = plant_rng.uniform(.04,.16)
+        h = height*plant_rng.uniform(.58,1.24)
+        width = plant_rng.uniform(.014,.032)
+        bx,by = x+dx*.05,y+dy*.05
+        index = len(grass_vertices)
+        grass_vertices.extend((
+            (bx-dy*width,by+dx*width,z),(bx+dy*width,by-dx*width,z),
+            (bx+dx*lean*.38-dy*width*.66,by+dy*lean*.38+dx*width*.66,z+h*.64),
+            (bx+dx*lean*.38+dy*width*.66,by+dy*lean*.38-dx*width*.66,z+h*.64),
+            (bx+dx*lean,by+dy*lean,z+h),
+        ))
+        grass_faces.extend(((index,index+1,index+3,index+2),(index+2,index+3,index+4)))
+        material_index = plant_rng.randrange(len(grass_mats))
+        grass_indices.extend((material_index,material_index))
+        grass_tip_weights.extend((0,0,.25,.25,1))
+
+for cx,cy,rx,ry in lawns:
+    for i in range(1800):
+        angle = plant_rng.uniform(0,2*pi)
+        radius = .97*math.sqrt(plant_rng.random())
+        grass_tuft(cx+rx*radius*cos(angle),cy+ry*radius*sin(angle),plant_rng.uniform(.11,.29))
+
+for i in range(6000):
+    x = plant_rng.uniform(-37,37)
+    side = plant_rng.choice((-1,1))
+    y = river_center(x)+side*plant_rng.uniform(2.95,6.9)
+    if abs(x-bridge_x)<2.1 or in_lawn(x,y):
+        continue
+    if side == 1 and (x/19)**2+(y/15.2)**2 <= 1:
+        continue
+    grass_tuft(x,y,plant_rng.uniform(.12,.37))
+
+grass_blades = mesh_object("Riverbank and lawn grass",grass_vertices,grass_faces,grass_mats[0],smooth=True)
+for mat in grass_mats[1:]:
+    grass_blades.data.materials.append(mat)
+for polygon,index in zip(grass_blades.data.polygons,grass_indices):
+    polygon.material_index = index
+grass_blades.shape_key_add(name="Still air")
+for label,phase in (("Wind swell",0),("Cross breeze",pi/2)):
+    key_shape = grass_blades.shape_key_add(name=label)
+    for vert,weight in zip(key_shape.data,grass_tip_weights):
+        bend = weight*.10*sin(vert.co.x*.82+vert.co.y*.44+phase)
+        vert.co.x += bend
+        vert.co.y += bend*.45
+    key_shape.slider_min = -1
+    key_shape.driver_add("value").driver.expression = f"sin(frame/22+{phase})"
 
 # Park furniture and a low fence frame the foreground garden.
 for x,y in ((-12.5,-9.35),(-2.2,-9.9),(3.9,7.2)):
