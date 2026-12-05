@@ -57,8 +57,6 @@ iris = material("Hazel iris", (.103,.049,.021), .28)
 iris_rim = material("Iris rim", (.031,.018,.011), .32)
 pupil = material("Dark pupil", (.008,.005,.004), .22)
 hair = material("Fine dark hair", (.028,.017,.012), .43)
-hair_glints = material("Warm hair highlights", (.043,.026,.018), .39)
-nail = material("Natural fingernail", (.48,.27,.22), .39)
 
 
 def skinned(obj, rig, bone):
@@ -169,9 +167,15 @@ def refine(rig, visitor, kind, number):
         cheeks = oval(abs(x), y, eye_x+.14, eye_y-.28, .27,.31)*front
         lip_mask = oval(x,y,0,mouth_y,.26,.103)*max(0,min(1,(z-1.26)*4.8))
         orbit = oval(abs(x),y,eye_x,eye_y,.18,.12)*front
-        return tuple(max(.005,c*(1-orbit*.16)*(1-lip_mask*.19)+
+        tone = tuple(max(.005,c*(1-orbit*.16)*(1-lip_mask*.19)+
                          cheeks*delta+lip_mask*ld)
                      for c,delta,ld in zip(palette,(.038,-.014,-.011),(.017,-.025,-.020)))
+        if visitor:
+            return tone
+        point = to_head(point)
+        line = 1.538 + max(0,-point.y)*.43
+        cropped = max(0,min(1,(point.z-line)/.016))
+        return tuple(c*(1-cropped)+cropped*h for c,h in zip(tone,(.025,.015,.010)))
 
     former_mouth = None
     for obj in list(rig.children):
@@ -243,28 +247,6 @@ def refine(rig, visitor, kind, number):
             brow.append([(x,y,z),(x+side*.0013,y-.0005,z+.0024),
                          (x+side*.003,y,z+.0035*(1-.7*phase))])
         bone_curve("Individual eyebrow hairs",brow,rig,hair,.00048)
-
-    if not visitor:
-        scalp = []
-        for face in anatomy["faces"]["face"]:
-            pts = [to_head(source[i]) for i in face]
-            if all(p.z>1.555+max(0,-p.y)*.47 for p in pts):
-                scalp.append(face)
-        def hair_fit(p):
-            co = to_head(p)
-            co.x *= 1.075
-            co.y *= 1.10
-            co.z += .014
-            return co
-        if scalp:
-            mesh("Close-cropped scalp",source,scalp,hair_fit,rig,"head",hair,None)
-            strands = []
-            for i in {i for f in scalp for i in f}:
-                if rng.random()<.49:
-                    continue
-                x,y,z=hair_fit(source[i])
-                strands.append([(x,y,z),(x+.0018,y+.0018,z+.0048),(x+.003,y+.004,z+.0022)])
-            bone_curve("Short curls",strands,rig,hair_glints,.00065)
 
     wrist = V(landmarks["joint-l-hand"])
     finger_base = V(landmarks["joint-l-hand-3"])
