@@ -174,12 +174,55 @@ def grid(name, xs, ys, point, mat, smooth=True):
     return mesh_object(name,verts,faces,mat,smooth)
 
 grid("Sculpted meadow and riverbed", [i*.5 for i in range(-156,157)], [i*.5 for i in range(-116,158)], lambda x,y:(x,y,terrain_height(x,y)), grass)
-stream = grid("River surface", list(range(-68,69)), [i*.13 for i in range(-18,19)], lambda x,v:(x,river_center(x)+v,-.54+.018*sin(x+v*4)), water)
-stream.shape_key_add(name="Base")
-swell = stream.shape_key_add(name="Ripple displacement")
-for vert in swell.data:
-    vert.co.z += .042*sin(vert.co.x*1.2+vert.co.y*3)
-swell.driver_add("value").driver.expression = "0.5 + 0.5*sin(frame / 13)"
+# Moving coordinates carry fine ripples downstream through the shader.
+river_mat = water.copy()
+river_mat.name = "River • downstream current"
+river_nodes = river_mat.node_tree.nodes
+river_links = river_mat.node_tree.links
+coordinates = river_nodes.get(water_coords.name)
+noise = river_nodes.get(wave_noise.name)
+offset = river_nodes.new("ShaderNodeCombineXYZ")
+offset.inputs["X"].driver_add("default_value").driver.expression = "-frame*1.35/30"
+advection = river_nodes.new("ShaderNodeVectorMath")
+advection.operation = 'ADD'
+river_links.new(coordinates.outputs["Object"],advection.inputs[0])
+river_links.new(offset.outputs[0],advection.inputs[1])
+river_links.new(advection.outputs["Vector"],noise.inputs["Vector"])
+
+RIVER_SPEED = 1.35
+stream = grid("River surface",[i*.24 for i in range(-283,284)],
+              [i*.078 for i in range(-30,31)],
+              lambda x,v:(x,river_center(x)+v,-.54),river_mat)
+stream.shape_key_add(name="Mean water level")
+for wave_index,(frequency,amplitude,angle) in enumerate(((2.65,.038,1.8),(4.7,.022,-2.4))):
+    for phase,component in ((0,sin),(pi/2,cos)):
+        wave = stream.shape_key_add(name=f"Downstream wave {wave_index+1} {component.__name__}")
+        wave.slider_min = -1
+        for vertex in wave.data:
+            x,y,_ = vertex.co
+            across = y-river_center(x)
+            vertex.co.z += amplitude*component(frequency*x+angle*across)
+        wave.driver_add("value").driver.expression = f"cos(frame*{frequency*RIVER_SPEED}/30+{phase})"
+
+# Small broken foam filaments are carried through the bends and under the bridge.
+foam_rng = random.Random(3401)
+for i in range(110):
+    lateral = foam_rng.uniform(-1.94,1.94)
+    speed = RIVER_SPEED*(1-.24*(lateral/2.1)**2)
+    phase = foam_rng.uniform(0,124)
+    length = foam_rng.uniform(.16,.78)
+    width = foam_rng.uniform(.012,.045)
+    ribbon = mesh_object("Drifting river foam",
+        [(length*t,width*bend,0) for t,bend in ((0,0),(.27,-1),(.64,-.38),(1,.45),(.65,1.15),(.28,.55))],
+        [(0,1,2,3,4,5)],foam)
+    distance = f"((frame*{speed}/30+{phase})%124-62)"
+    for axis,expression in enumerate((
+        distance,
+        f"-15+1.9*sin({distance}*.086)+{lateral}",
+        f"-.528+.038*sin(2.65*{distance}+1.8*{lateral}-frame*2.65*1.35/30)"
+        f"+.022*sin(4.7*{distance}-2.4*{lateral}-frame*4.7*1.35/30)",
+    )):
+        ribbon.driver_add("location",axis).driver.expression = expression
 
 lawns = ((-10.6,-10.1,3.8,2.35), (14.15,-8.0,3.45,2.0))
 
@@ -404,37 +447,112 @@ for i in range(14):
 
 # Wind drives moving canopy clusters and free leaves under drag and gravity.
 def tree(x,y,h,kind):
-    z=terrain_height(x,y)
-    beam(wood,(x,y,z),(x,y,z+h*.75),h*.036,"Tree trunks")
-    if kind=="fir":
-        for j in range(5):
-            cone(pine,x,y,z+h*(.19+j*.13),h*(.26-j*.038),h*.38,0,12,"Evergreen forest")
+    z = terrain_height(x,y)
+    if kind=="fir" and y>29:
+        beam(wood,(x,y,z),(x,y,z+h*.75),h*.026,"Distant fir trunks")
+        for j in range(6):
+            cone(pine,x,y,z+h*(.18+j*.115),h*(.235-j*.034),h*.29,0,14,"Distant evergreen forest")
         return
-    canopy=bpy.data.objects.new("Tree canopy wind pivot",None)
-    scene.collection.objects.link(canopy)
-    canopy.location=(x,y,z+h*.47)
-    phase=rng.uniform(0,9)
-    for axis in (0,1):
-        canopy.driver_add("rotation_euler",axis).driver.expression=f".038*sin(frame/31+{phase+axis})+.014*sin(frame/12+{phase})"
-    for j in range(14):
-        a=2.39996*j
-        r=h*(.08+.32*(j%6)/6)
-        end=(r*cos(a),r*sin(a),h*(.23+rng.uniform(0,.24)))
-        if j%3==0:
-            branch=moving("Swaying branch",cyl,wood,(h*.017,h*.017,Vector(end).length))
-            branch.parent=canopy
-            branch.location=Vector(end)*.5
-            branch.rotation_euler=Vector(end).to_track_quat('Z','Y').to_euler()
-        tuft=moving("Leaf crown",ico,rng.choice(leaves),(h*.20,h*.16,h*.15))
-        tuft.parent=canopy
-        tuft.location=end
-        tuft.rotation_euler.z=a
-        for k in range(3):
-            leaf=moving("Individual windblown foliage",low_ico,rng.choice(leaves),(h*.08,h*.061,h*.034))
-            leaf.parent=tuft
-            # Inverse parent scale is intentional so accents remain leaf-shaped.
-            leaf.scale=(.42,.38,.25)
-            leaf.location=(rng.uniform(-1,1),rng.uniform(-1,1),rng.uniform(.3,1))
+
+    tree_rng = random.Random(f"{x},{y},{h}")
+    pivot = bpy.data.objects.new("Tree canopy wind pivot" if kind!="fir" else "Fir wind pivot",None)
+    scene.collection.objects.link(pivot)
+    pivot.location = (x,y,z)
+    phase = tree_rng.uniform(0,9)
+    vertices, faces, shades = [], [], []
+    bark_vertices, bark_faces = [], []
+
+    def branch(points, radii):
+        offset = len(bark_vertices)
+        sides = 8
+        for index,(point,radius) in enumerate(zip(points,radii)):
+            tangent = points[min(index+1,len(points)-1)]-points[max(0,index-1)]
+            basis = tangent.to_track_quat('Z','Y').to_matrix()
+            for j in range(sides):
+                a = j*2*pi/sides
+                uneven = 1+.13*sin(j*5+index*.7)
+                bark_vertices.append(tuple(point+basis@Vector((radius*uneven*cos(a),radius*uneven*sin(a),0))))
+        for ring in range(len(points)-1):
+            row = offset+ring*sides
+            bark_faces.extend((row+j,row+(j+1)%sides,row+(j+1)%sides+sides,row+j+sides) for j in range(sides))
+        bark_faces.append(tuple(offset+(len(points)-1)*sides+j for j in range(sides)))
+
+    def foliage(center, span, length):
+        for _ in range(length):
+            angle = tree_rng.uniform(0,2*pi)
+            u = tree_rng.uniform(-1,1)
+            radius = tree_rng.random()**(1/3)
+            flat = math.sqrt(1-u*u)
+            pos = center+Vector((span[0]*radius*flat*cos(angle),span[1]*radius*flat*sin(angle),span[2]*radius*u))
+            direction = Vector((cos(angle),sin(angle),tree_rng.uniform(-.7,.65)))
+            across = Vector((-sin(angle),cos(angle),tree_rng.uniform(-.36,.36)))
+            size = h*tree_rng.uniform(.018,.035)
+            width = size*(.31 if kind=="fir" else .59)
+            idx = len(vertices)
+            vertices.extend((tuple(pos-direction*size),tuple(pos+across*width),
+                             tuple(pos+direction*size),tuple(pos-across*width),
+                             tuple(pos+Vector((0,0,size*.23)))))
+            faces.extend(((idx,idx+1,idx+4,idx+3),(idx+1,idx+2,idx+3,idx+4)))
+            shade = tree_rng.choices(range(4),weights=(2,4,5,2))[0]
+            shades.extend((shade,shade))
+
+    trunk = [Vector((h*.025*sin(j*.73+phase),h*.018*sin(j*.77),h*(j*.138-.015))) for j in range(8)]
+    branch(trunk,[h*(.047*(1-j/8)**1.35+.002) for j in range(8)])
+    for j in range(5):
+        a = j*2*pi/5+phase
+        root = Vector((cos(a)*h*.15,sin(a)*h*.15,-h*.023))
+        branch([root,root*.42+Vector((0,0,h*.045)),trunk[0]+Vector((0,0,h*.105))],
+               [h*.005,h*.018,h*.023])
+
+    if kind=="fir":
+        for tier in range(10):
+            origin = Vector((0,0,h*(.19+tier*.075)))
+            spread = h*(.28-tier*.023)
+            for j in range(7):
+                a = j*2*pi/7+tier*.72
+                radial = Vector((cos(a),sin(a),0))
+                elbow = origin+radial*spread*.59+Vector((0,0,-h*.027))
+                tip = origin+radial*spread+Vector((0,0,h*.012))
+                branch([origin,elbow,tip],[h*.009,h*.004,h*.001])
+                for k in range(4):
+                    pos = elbow.lerp(tip,k/3)
+                    foliage(pos,(spread*.30,spread*.30,h*.038),19)
+        foliage(trunk[-1],(h*.052,h*.052,h*.087),230)
+    else:
+        for j in range(15):
+            a = j*2.39996+phase
+            radial = Vector((cos(a),sin(a),0))
+            side = Vector((-sin(a),cos(a),0))
+            origin = trunk[2+j%4]
+            spread = h*tree_rng.uniform(.115,.27)*(1-.30*(j%4)/3)
+            elbow = origin+radial*spread*.46+Vector((0,0,h*.105))
+            tip = origin+radial*spread+Vector((0,0,h*tree_rng.uniform(.16,.28)))
+            branch([origin,elbow,tip],[h*.017,h*.009,h*.0025])
+            for k in (-1,0,1):
+                start = elbow.lerp(tip,.40 if k else .73)
+                end = tip+side*k*h*.095+radial*h*.041+Vector((0,0,h*.032))
+                branch([start,start.lerp(end,.57)+Vector((0,0,h*.016)),end],[h*.005,h*.003,h*.001])
+                foliage(end,(h*.10,h*.095,h*.076),150)
+
+    bark = mesh_object("Tapered trunk, roots and branches",bark_vertices,bark_faces,wood,True)
+    bark.parent = pivot
+    colors_for_tree = [pine,*leaves[:3]] if kind=="fir" else leaves
+    canopy = mesh_object("Individual folded foliage",vertices,faces,colors_for_tree[0],True)
+    canopy.parent = pivot
+    for mat in colors_for_tree[1:]:
+        canopy.data.materials.append(mat)
+    for polygon,shade in zip(canopy.data.polygons,shades):
+        polygon.material_index = shade
+    for obj in (bark,canopy):
+        obj.shape_key_add(name="Still air")
+        breeze = obj.shape_key_add(name="Branch wind")
+        breeze.slider_min = -1
+        for vertex in breeze.data:
+            weight = max(0,vertex.co.z/h)**2
+            vertex.co.x += weight*h*.035
+            vertex.co.y += weight*h*.017*sin(vertex.co.x/h*8+phase)
+        breeze.driver_add("value").driver.expression = f".75*sin(frame/31+{phase})+.25*sin(frame/12+{phase})"
+    pivot.driver_add("rotation_euler",1).driver.expression = f".004*sin(frame/37+{phase})"
 
 for i,(x,y,h) in enumerate(((-17,-11,9.4),(-12,3,4.8),(-4,9,4),(2,16,4),(12,15,5),(18,-8,5),(13,-21,5),(-7,-20,5),(19,18,5),(-19,9,5))):
     tree(x,y,h,"fir" if i in (1,2,4) else "deciduous")
