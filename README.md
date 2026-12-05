@@ -69,3 +69,21 @@ blender -b -t 8 --python-exit-code 1 --python refine_humans.py -- \
 ```
 
 The script fits adult head and hand meshes to the four existing performance armatures and transfers the facial gestures to jaw and smile shape keys. The included anatomy data was cropped and adapted from the [MakeHuman Community base mesh and macro targets](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md), released under CC0 1.0. Use the resulting project with `render_vevo.py` to export the updated cast.
+
+## Singing performance
+
+Use the realistic cast project as input. The packed song drives mouth opening and vowel rounding while the rig keeps its existing walk and adds upper-body gestures in selected café and street shots. The mouth animation follows the song's dynamics, with approximate articulation.
+
+```sh
+blender -b -t 8 --python-exit-code 1 --python animate_singing.py -- \
+  --project I-See-You-Realistic.blend --output I-See-You-Performance.blend
+```
+
+Use the resulting Blender file with `render_vevo.py` for HD. To render a low-resolution watch-through in the same build, add `--draft-frames performance_frames`, then run:
+
+```sh
+python3 encode_performance_draft.py --frames performance_frames \
+  --song "I See You - aimusic.so.mp3" --output I-See-You-Full-Draft.mp4
+```
+
+To resume the draft frames from the saved performance file, run `animate_singing.py` with `--draft-only`, the existing performance file as `--project`, and the same `--draft-frames` directory.
