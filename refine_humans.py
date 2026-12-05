@@ -193,6 +193,11 @@ def refine(rig, visitor, kind, number):
             obj.location = (0,.051,1.495)
             obj.scale = (.115,.071,.111)
 
+    neck_mat = material(f"{rig.name} neck tone", palette, .52)
+    neck_shader = neck_mat.node_tree.nodes.get("Principled BSDF")
+    neck_shader.inputs["Subsurface Weight"].default_value = .06
+    neck_shader.inputs["Subsurface Scale"].default_value = .016
+    sphere("Anatomical neck transition",(0,.019,1.314),(.049,.049,.071),neck_mat,rig)
     head, indices = mesh(f"{rig.name} | human head", source, anatomy["faces"]["face"],
                          to_head, rig, "head", skin, shade)
     head.shape_key_add(name="Neutral")
@@ -247,9 +252,9 @@ def refine(rig, visitor, kind, number):
                 scalp.append(face)
         def hair_fit(p):
             co = to_head(p)
-            co.x *= 1.03
-            co.y *= 1.025
-            co.z += .004
+            co.x *= 1.075
+            co.y *= 1.10
+            co.z += .014
             return co
         if scalp:
             mesh("Close-cropped scalp",source,scalp,hair_fit,rig,"head",hair,None)
