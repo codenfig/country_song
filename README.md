@@ -39,3 +39,23 @@ On macOS, replace `blender` with `/Applications/Blender.app/Contents/MacOS/Blend
 Open the file and press **Spacebar** in Camera View. The camera cuts and chapter markers cover all nine story sections. The edit uses approximate musical cues and stylized mouth gestures. Select a character armature in Pose Mode to adjust the performance. The recorded walk supplies the foot trajectories while the scene controls placement, turns and gestures.
 
 Use **Render → Render Animation** for a full soundtrack-backed MP4. Add `--stills <directory>` when building to render selected storyboard shots.
+
+## Full HD delivery export
+
+Use Python 3.11 or newer, Blender, and an FFmpeg build with FFprobe and libx264. For Vevo delivery audio, the script selects AudioToolbox AAC CBR or FDK AAC CBR when available. Other FFmpeg builds fall back to native AAC with a 320 kb/s average target and report the fallback.
+
+Put the generated `I-See-You.blend` and the original soundtrack where you can reference them from the terminal. On a Mac with a supported Metal device, run:
+
+```sh
+python3 render_vevo.py \
+  --project I-See-You.blend \
+  --song "I See You - aimusic.so.mp3" \
+  --device METAL --denoise \
+  --output I-See-You-VEVO-1080p.mp4
+```
+
+Omit `--device METAL` to render on the CPU. Use `--blender /path/to/Blender` if your Blender executable is elsewhere. Omit `--denoise` if the Blender build lacks denoising support.
+
+The export renders the complete 3:27 edit at 1920×1080 and 30 fps. It writes validated PNG frames into a folder beside the MP4, then encodes two-pass H.264 targeting 20 Mb/s, without B-frames, with 44.1 kHz stereo AAC. If interrupted, rerun the same command to resume from the completed frames. Allow ample space for the PNG sequence. Open the completed file with `open -a "QuickTime Player" I-See-You-VEVO-1080p.mp4`.
+
+[Vevo music video delivery specs](https://support.vevo.com/hc/en-us/articles/360033310854-Music-Video-Specs)
