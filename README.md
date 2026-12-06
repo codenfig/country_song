@@ -160,3 +160,9 @@ blender -b --python-exit-code 1 --python ground_solo_walk.py -- \
 ```
 
 The pass uses a nominal 0.45 m step, holds the planted foot in a world-space footprint, and clears the swinging foot above the path. It adjusts pelvis height to keep planted ankles reachable and follows the bridge grade and café floor. Use `--step 0.38` for a shorter stride. The upper-body pose rotations, camera edit, and packed soundtrack remain in the saved project.
+
+### Add Summer Humans from the local ZIP
+
+On macOS, keep `SummerPack_PROCEDURAL_CROWDS_PRO_VERSION.zip` in Downloads. Run `sh add_summer_crowd_mac.sh` and choose your solo `.blend` project. The script reads the selected category and three animation files directly from the ZIP, matches pose-bone tracks to the imported rigs, and saves a separate `I-See-You-Summer-Crowd.blend` next to your source project. It uses the supplied walk, idle, and cheering animations. It does not require a separate crowd add-on or upload any pack files.
+
+The crowd assets come from your licensed local archive and are not stored in Git.
