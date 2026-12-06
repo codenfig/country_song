@@ -126,3 +126,14 @@ blender -b -t 8 --python-exit-code 1 --python upgrade_mpfb_nature.py -- \
 The pass generates four sets of MPFB head and hand meshes and transfers their animation to the original performance armatures. It adds 16 Sapling trees, leaf translucency and wind, and updates the meadow camera and natural light. It works on the rebuilt walk edit too. For an unmanaged Sapling installation, pass the directory containing `add_curve_sapling` to `--sapling-dir`.
 
 Add `--review review_frames` to render 48 native 960×540 frames. `denoise_review.py` can process those PNGs with the Intel Open Image Denoise CLI and requires Pillow and NumPy. Open the updated scene in Blender or use `render_vevo.py --denoise` with a Blender build that supports Cycles denoising to render the full HD cut.
+
+### Polish the MPFB walk
+
+The finishing pass replaces the visitor's bulky reference hair with a strand-based bob, improves the front three-quarter tracking shot, and grounds procedural footsteps along the route. An existing FBX-retargeted gait is preserved.
+
+```sh
+blender -b -t 8 --python-exit-code 1 --python polish_village_performance.py -- \
+  --project I-See-You-MPFB-Nature.blend --output I-See-You-Polished-Walk.blend
+```
+
+Add `--frames polish_frames` for a four-second, 24 fps review, or use `--capture-only` with the saved polished project to resume the review frames. To denoise, run `denoise_review.py` with the Open Image Denoise CLI. The saved project retains the full soundtrack and 1080p render settings.

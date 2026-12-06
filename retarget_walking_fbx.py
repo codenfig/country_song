@@ -285,22 +285,27 @@ def preview(scene, folder):
         print(f"Walking review frame {i+1}/66",flush=True)
 
 
-parser=argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--project",type=Path,required=True)
-parser.add_argument("--fbx",type=Path,required=True)
-parser.add_argument("--output",type=Path,required=True)
-parser.add_argument("--preview-frames",type=Path)
-args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
-bpy.ops.wm.open_mainfile(filepath=str(args.project.resolve()))
-scene=bpy.context.scene
-before_timing=(scene.render.fps,scene.render.fps_base,scene.frame_start,scene.frame_end)
-clip=extract_clip(scene,args.fbx)
-scene.render.fps,scene.render.fps_base,scene.frame_start,scene.frame_end=before_timing
-for name,phase in (("Singer",0),("Visitor • yellow beanie",.31)):
-    animate(bpy.data.objects[name],clip,phase)
-improve_meadow_camera(scene)
-scene.frame_set(1)
-args.output.parent.mkdir(parents=True,exist_ok=True)
-bpy.ops.wm.save_as_mainfile(filepath=str(args.output.resolve()),compress=True)
-if args.preview_frames:
-    preview(scene,args.preview_frames)
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project",type=Path,required=True)
+    parser.add_argument("--fbx",type=Path,required=True)
+    parser.add_argument("--output",type=Path,required=True)
+    parser.add_argument("--preview-frames",type=Path)
+    args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
+    bpy.ops.wm.open_mainfile(filepath=str(args.project.resolve()))
+    scene=bpy.context.scene
+    before_timing=(scene.render.fps,scene.render.fps_base,scene.frame_start,scene.frame_end)
+    clip=extract_clip(scene,args.fbx)
+    scene.render.fps,scene.render.fps_base,scene.frame_start,scene.frame_end=before_timing
+    for name,phase in (("Singer",0),("Visitor • yellow beanie",.31)):
+        animate(bpy.data.objects[name],clip,phase)
+    improve_meadow_camera(scene)
+    scene.frame_set(1)
+    args.output.parent.mkdir(parents=True,exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(args.output.resolve()),compress=True)
+    if args.preview_frames:
+        preview(scene,args.preview_frames)
+
+
+if __name__=="__main__":
+    main()
