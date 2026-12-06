@@ -98,3 +98,5 @@ blender -b -t 8 --python-exit-code 1 --python recut_village_walk.py -- \
 ```
 
 Add `--stills walk_checks` for angle checks or `--watch-frames walk_full_frames` to render a low-resolution watch-through. You can resume the latter from the new project by passing it as `--project` with `--watch-only --watch-frames walk_full_frames`. Assemble the draft with `encode_performance_draft.py`. Use `render_vevo.py` with the new project for the native 1080p render.
+
+To watch the committed full-length village-walk draft after pulling on a Mac, run `sh open_village_walk.sh`. The script assembles and verifies the MP4 from the Git parts, then opens it in QuickTime Player. The resulting file is the original 480×270 watch-through export.
