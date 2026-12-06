@@ -87,3 +87,14 @@ python3 encode_performance_draft.py --frames performance_frames \
 ```
 
 To resume the draft frames from the saved performance file, run `animate_singing.py` with `--draft-only`, the existing performance file as `--project`, and the same `--draft-frames` directory.
+
+## Village walk edit
+
+Re-cut the performance project to spend most of the song outdoors with the two leads. The song and the singer's mouth animation carry into the new edit. The route follows the cobblestones, crosses the bridge twice, takes a meadow trail, and returns through the village. The cameras cover moving portraits, side tracks, rear follows, crane views, and overhead shots.
+
+```sh
+blender -b -t 8 --python-exit-code 1 --python recut_village_walk.py -- \
+  --project I-See-You-Performance.blend --output I-See-You-Village-Walk.blend
+```
+
+Add `--stills walk_checks` for angle checks or `--watch-frames walk_full_frames` to render a low-resolution watch-through. You can resume the latter from the new project by passing it as `--project` with `--watch-only --watch-frames walk_full_frames`. Assemble the draft with `encode_performance_draft.py`. Use `render_vevo.py` with the new project for the native 1080p render.
