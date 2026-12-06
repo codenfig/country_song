@@ -163,6 +163,6 @@ The pass uses a nominal 0.45 m step, holds the planted foot in a world-space foo
 
 ### Add Summer Humans from the local ZIP
 
-On macOS, keep `SummerPack_PROCEDURAL_CROWDS_PRO_VERSION.zip` in Downloads. Run `sh add_summer_crowd_mac.sh` and choose your solo `.blend` project. The script reads the selected category and three animation files directly from the ZIP, matches pose-bone tracks to the imported rigs, and saves a separate `I-See-You-Summer-Crowd.blend` next to your source project. It uses the supplied walk, idle, and cheering animations. It does not require a separate crowd add-on or upload any pack files.
+On macOS, keep `SummerPack_PROCEDURAL_CROWDS_PRO_VERSION.zip` in Downloads. Run `sh add_summer_crowd_mac.sh`. It looks for the solo `.blend` project in the checkout, Downloads, and Documents. An explicit project path can be passed as the first argument. The script reads the selected category and three animation files directly from the ZIP, matches pose-bone tracks to the imported rigs, and saves a separate `I-See-You-Summer-Crowd.blend` next to your source project. It uses the supplied walk, idle, and cheering animations. It does not require a separate crowd add-on or upload any pack files.
 
 The crowd assets come from your licensed local archive and are not stored in Git.

@@ -194,7 +194,7 @@ def main():
     bpy.ops.wm.open_mainfile(filepath=str(project))
     scene=bpy.context.scene
     if bpy.data.objects.get("Solo performer • Walking Left Turn FBX") is None:
-        raise ValueError("Choose the I See You solo Blender project.")
+        raise ValueError(f"{project.name} does not contain the solo FBX performer. Use I-See-You-Solo-FBX.blend or I-See-You-Solo-Grounded.blend.")
     scene.frame_set(scene.frame_start)
     with tempfile.TemporaryDirectory(prefix="summer-humans-") as scratch:
         models,animations=extract_assets(pack,Path(scratch),args.category)

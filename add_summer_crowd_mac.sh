@@ -4,9 +4,19 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 project=${1:-}
 if [ -z "$project" ]; then
-    project=$(osascript -e 'POSIX path of (choose file with prompt "Choose your I-See-You-Solo-FBX.blend project")')
+    for pattern in 'I-See-You-Solo-Grounded*.blend' 'I-See-You-Solo-FBX*.blend'; do
+        project=$(find "$root" "$HOME/Downloads" "$HOME/Documents" -type f -name "$pattern" -print 2>/dev/null | head -n 1)
+        [ -n "$project" ] && break
+    done
+    if [ -z "$project" ]; then
+        printf '%s\n' 'Solo project not found. Download I-See-You-Solo-FBX.blend to Downloads and rerun.' >&2
+        exit 1
+    fi
 fi
 case "$project" in
+    */country_song.blend|country_song.blend)
+        printf '%s\n' 'country_song.blend is the village project. Use I-See-You-Solo-FBX.blend.' >&2
+        exit 1 ;;
     *.blend) ;;
     *) printf '%s\n' 'Choose the .blend project. The MP4 is the viewing copy.' >&2; exit 1 ;;
 esac
@@ -16,6 +26,7 @@ blender=/Applications/Blender.app/Contents/MacOS/Blender
 if [ ! -x "$blender" ]; then
     blender=$(command -v blender)
 fi
-"$blender" -b --python-exit-code 1 --python "$root/add_summer_crowd.py" -- \
+printf 'Using project %s\n' "$project"
+"$blender" -b --factory-startup --python-exit-code 1 --python "$root/add_summer_crowd.py" -- \
     --project "$project" --pack "$pack" --output "$output"
 open -a Blender "$output"
