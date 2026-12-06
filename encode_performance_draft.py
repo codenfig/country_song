@@ -9,6 +9,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--frames", required=True, type=Path)
 parser.add_argument("--song", required=True, type=Path)
 parser.add_argument("--output", required=True, type=Path)
+parser.add_argument("--prefiltered", action="store_true", help="Skip the spatial median on already denoised frames")
 args = parser.parse_args()
 
 fps = 30
@@ -45,6 +46,6 @@ with tempfile.TemporaryDirectory() as temp:
     subprocess.run([
         "ffmpeg","-hide_banner","-loglevel","error","-nostdin","-f","concat","-safe","0","-i",concat,
         "-i",args.song,"-map","0:v:0","-map","1:a:0","-t",f"{duration:.8f}",
-        "-vf","median=radius=2:percentile=.5,fps=12,hqdn3d=3:2:2:1","-c:v","libx264","-preset","fast","-crf","20",
+        "-vf","fps=12" if args.prefiltered else "median=radius=2:percentile=.5,fps=12,hqdn3d=3:2:2:1","-c:v","libx264","-preset","fast","-crf","20",
         "-pix_fmt","yuv420p","-movflags","+faststart","-c:a","aac","-b:a","256k",args.output,
     ],check=True)

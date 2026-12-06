@@ -137,3 +137,15 @@ blender -b -t 8 --python-exit-code 1 --python polish_village_performance.py -- \
 ```
 
 Add `--frames polish_frames` for a four-second, 24 fps review, or use `--capture-only` with the saved polished project to resume the review frames. To denoise, run `denoise_review.py` with the Open Image Denoise CLI. The saved project retains the full soundtrack and 1080p render settings.
+
+### Solo FBX version
+
+Replace the previous cast with the supplied FBX mesh, textures, rig, and native animation. The solo version keeps the packed song and village route, and reframes the café scenes for a single performer.
+
+```sh
+blender -b -t 8 --python-exit-code 1 --python solo_fbx_cut.py -- \
+  --project I-See-You-Polished-Walk.blend --fbx "Walking Left Turn(2).fbx" \
+  --output I-See-You-Solo-FBX.blend
+```
+
+Add `--watch-frames solo_frames` to render a 512×288 watch-through. Assemble the frames with `encode_performance_draft.py`, passing `--prefiltered` if the frames were already denoised. The saved solo project uses the full 30 fps timeline and can be rendered at native 1080p using `render_vevo.py`.
