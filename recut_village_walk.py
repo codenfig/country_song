@@ -85,7 +85,11 @@ def location(time):
         m1=(after-a)*.24 if abs(b.x-7.4)>.03 else tangent*.50
     else:
         m1=tangent*.55
-    return a*(2*u**3-3*u**2+1)+m0*(u**3-2*u**2+u)+b*(-2*u**3+3*u**2)+m1*(u**3-u**2)
+    point=a*(2*u**3-3*u**2+1)+m0*(u**3-2*u**2+u)+b*(-2*u**3+3*u**2)+m1*(u**3-u**2)
+    if time<29:
+        departure=max(0,min(1,(time-START)/5))
+        point.y-=.93*(1-departure*departure*(3-2*departure))
+    return point
 
 
 def heading(time):
