@@ -149,6 +149,20 @@ def replace_curve_region(curve, records):
     curve.update()
 
 
+def walking_surface(x,y):
+    river=-15+1.9*math.sin(x*.086)
+    if abs(x-7.4)<1.52 and abs(y-river)<4.95:
+        return .42+1.13*max(0,1-(abs(y-river)/4.9)**2)
+    if -16<y<17 and abs(x)<20:
+        return .076
+    edge=min(1,max(0,max(abs(x)-20,y-17,-y-17)/10))
+    terrain=-.08+edge*(.75*math.sin(x*.115)*math.sin(y*.11)+.46*math.cos(y*.14))
+    gap=abs(y-river)
+    if abs(x-7.4)<1.52 and 4.95<=gap<5.95:
+        terrain+=(.42-terrain)*(5.95-gap)
+    return terrain+.026
+
+
 def animate(rig, clip, offset):
     data=curves(rig.animation_data.action)
     first,last=WALK_START,WALK_END
@@ -165,15 +179,31 @@ def animate(rig, clip, offset):
             traveled+=(root-previous).xy.length
         previous=root
         phase=traveled/stride+offset
-        floor=root.z-.018-.022*math.sin(phase*4*math.pi)
+        floor=walking_surface(root.x,root.y)
+        root.z=floor-.043+.010*math.sin(phase*4*math.pi)
         runs.append((root,rot,phase))
         for d,side in enumerate((1,-1)):
             p,pitch,stance=interpolate_clip(clip,phase,d)
-            ankle=V((side*.132+(p.x-clip["offsets"][d])*.55,p.y*.68,0))
+            ankle=V((side*.132+(p.x-clip["offsets"][d])*.55,max(-.34,min(.34,p.y*.61)),0))
             world=root+rot@ankle
-            world.z=floor+.113+max(0,p.z-clip["heights"][d])*.72
+            world.z=walking_surface(world.x,world.y)+.111+max(0,p.z-clip["heights"][d])*.60
             footsteps[d].append((world,stance,pitch))
     references=[lock_steps(rows) for rows in footsteps]
+    # Lower the pelvis only as far as needed to stay within reach of planted
+    # feet, while keeping the footprint fixed on the path or bridge.
+    for i,(root,rot,phase) in enumerate(runs):
+        floor=walking_surface(root.x,root.y)
+        for d,side in enumerate(("L","R")):
+            anchors,contacts=references[d]
+            if not contacts[i]:
+                continue
+            hip=rig.data.bones["thigh."+side]
+            shin=rig.data.bones["shin."+side]
+            delta=anchors[i]-(root+rot@hip.head_local)
+            maximum=(hip.length+shin.length)*.989
+            reach=math.sqrt(max(.30,maximum**2-delta.xy.length**2))
+            root.z=max(floor-.113,min(root.z,anchors[i].z-hip.head_local.z+reach))
+    replace_curve_region(data[("location",2)],[(i+first,row[0].z) for i,row in enumerate(runs)])
     for d,side in enumerate(("L","R")):
         bones=[rig.data.bones[f"{part}.{side}"] for part in ("thigh","shin","foot")]
         upper,lower,shoe=bones
@@ -211,7 +241,7 @@ def animate(rig, clip, offset):
 
 def improve_meadow_camera(scene):
     camera=bpy.data.objects["Meadow • traveling side view"]
-    camera.data.lens=42
+    camera.data.lens=34
     camera.animation_data_clear()
     rig=bpy.data.objects["Singer"]
     visitor=bpy.data.objects["Visitor • yellow beanie"]
@@ -222,8 +252,8 @@ def improve_meadow_camera(scene):
         yaw=rig.rotation_euler.z
         direction=V((math.sin(yaw),-math.cos(yaw),0))
         right=V((direction.y,-direction.x,0))
-        point=middle+right*3.16+direction*2.00+V((0,0,1.40))
-        target=middle+V((0,0,.91))
+        point=middle+right*3.32+direction*2.05+V((0,0,1.39))
+        target=middle+V((0,0,.89))
         camera.location=point
         camera.rotation_quaternion=(target-point).to_track_quat('-Z','Y')
         camera.keyframe_insert("location",frame=f)
