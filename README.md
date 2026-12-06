@@ -113,3 +113,16 @@ blender -b -t 8 --python-exit-code 1 --python retarget_walking_fbx.py -- \
 ```
 
 Add `--preview-frames clear_walk_frames` to render the close 30 fps meadow shot. The output project retains the other cameras and the packed soundtrack for `render_vevo.py`.
+
+### MPFB characters and Sapling trees
+
+Enable the [MakeHuman MPFB extension](https://extensions.blender.org/add-ons/mpfb/) and [Sapling Tree Gen](https://extensions.blender.org/add-ons/sapling-tree-gen/) in Blender. Use extension versions compatible with your Blender version. Then run:
+
+```sh
+blender -b -t 8 --python-exit-code 1 --python upgrade_mpfb_nature.py -- \
+  --project I-See-You-Walk-Retargeted.blend --output I-See-You-MPFB-Nature.blend
+```
+
+The pass generates four sets of MPFB head and hand meshes and transfers their animation to the original performance armatures. It adds 16 Sapling trees, leaf translucency and wind, and updates the meadow camera and natural light. It works on the rebuilt walk edit too. For an unmanaged Sapling installation, pass the directory containing `add_curve_sapling` to `--sapling-dir`.
+
+Add `--review review_frames` to render 48 native 960×540 frames. `denoise_review.py` can process those PNGs with the Intel Open Image Denoise CLI and requires Pillow and NumPy. Open the updated scene in Blender or use `render_vevo.py --denoise` with a Blender build that supports Cycles denoising to render the full HD cut.
