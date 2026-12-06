@@ -149,3 +149,14 @@ blender -b -t 8 --python-exit-code 1 --python solo_fbx_cut.py -- \
 ```
 
 Add `--watch-frames solo_frames` to render a 512×288 watch-through. Assemble the frames with `encode_performance_draft.py`, passing `--prefiltered` if the frames were already denoised. The saved solo project uses the full 30 fps timeline and can be rendered at native 1080p using `render_vevo.py`.
+
+### Shorter, grounded steps for the solo FBX actor
+
+New solo cuts run the foot-contact pass automatically. To apply it to a saved solo project without the original FBX, run:
+
+```sh
+blender -b --python-exit-code 1 --python ground_solo_walk.py -- \
+  --project I-See-You-Solo-FBX.blend --output I-See-You-Solo-Grounded.blend
+```
+
+The pass uses a nominal 0.45 m step, holds the planted foot in a world-space footprint, and clears the swinging foot above the path. It adjusts pelvis height to keep planted ankles reachable and follows the bridge grade and café floor. Use `--step 0.38` for a shorter stride. The upper-body pose rotations, camera edit, and packed soundtrack remain in the saved project.

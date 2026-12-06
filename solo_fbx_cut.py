@@ -9,6 +9,7 @@ from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from retarget_walking_fbx import walking_surface
+from ground_solo_walk import polish
 
 V=Vector
 FPS=30
@@ -354,6 +355,7 @@ def main():
     remove_cast()
     root=bake(scene,actor,transform,clip,stride,route)
     print(f"Baked {len(clip)} native FBX poses across the full song.",flush=True)
+    polish(actor)
     make_cameras(scene,route)
     # The imported mesh is the only visible person, with its original textures.
     scene.render.resolution_x=1920
